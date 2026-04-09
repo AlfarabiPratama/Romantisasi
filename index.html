@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Cinta Kita</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif; overflow: hidden;
+            background: #0a0a0a; color: white; cursor: none;
+        }
+        
+        /* Custom Cursor dengan Particle */
+        .cursor {
+            position: fixed; width: 20px; height: 20px; background: #ff6b9d;
+            border-radius: 50%; pointer-events: none; z-index: 9999;
+            mix-blend-mode: difference; transition: transform 0.1s ease;
+        }
+        .cursor-follower {
+            position: fixed; width: 60px; height: 60px; border: 2px solid #ff6b9d;
+            border-radius: 50%; pointer-events: none; z-index: 9998;
+            transition: all 0.3s ease; opacity: 0.5;
+        }
+        
+        /* Header */
+        .header {
+            position: fixed; top: 30px; left: 50%; transform: translateX(-50%);
+            z-index: 100; text-align: center; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+            background: rgba(255,255,255,0.1); padding: 15px 30px;
+            border-radius: 50px; border: 1px solid rgba(255,255,255,0.2);
+        }
+        .header h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 5px; }
+        .header p { font-size: 0.9rem; opacity: 0.8; }
+        
+        /* Interactive Map */
+        .world-map {
+            position: relative; width: 100vw; height: 100vh;
+            background: radial-gradient(circle at 50% 50%, #1a1a2e 0%, #0a0a0a 100%);
+        }
+        
+        /* Memory Pins - POSISI GPS KALIAN */
+        .memory-pin {
+            position: absolute; width: 20px; height: 20px;
+            background: linear-gradient(45deg, #ff6b9d, #c44569); border-radius: 50%;
+            cursor: pointer; transition: all 0.3s ease; z-index: 10;
+            box-shadow: 0 0 20px rgba(255,107,157,0.5);
+        }
+        .memory-pin:hover {
+            transform: scale(1.5); box-shadow: 0 0 40px rgba(255,107,157,0.8);
+        }
+        .memory-pin::after {
+            content: '💕'; position: absolute; top: -30px; left: 50%;
+            transform: translateX(-50%); font-size: 14px; opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .memory-pin:hover::after { opacity: 1; }
+        .pin-1 { top: 25%; left: 35%; }
+        .pin-2 { top: 40%; left: 60%; }
+        .pin-3 { top: 60%; left: 20%; }
+        .pin-4 { top: 75%; left: 75%; }
+        
+        /* Memory Modal */
+        .memory-modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+            background: rgba(0,0,0,0.95); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px);
+            border-radius: 24px; padding: 40px; max-width: 500px; width: 90%;
+            z-index: 1000; text-align: center; border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .memory-modal.active { transform: translate(-50%, -50%) scale(1); }
+        .memory-modal img { 
+            width: 180px; height: 180px; border-radius: 16px; object-fit: cover;
+            margin-bottom: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+        .memory-modal h3 { font-size: 1.5rem; margin-bottom: 10px; }
+        .memory-modal p { 
+            line-height: 1.7; opacity: 0.9; margin-bottom: 20px; font-weight: 300;
+        }
+        .memory-gallery {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .memory-gallery img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 12px;
+            object-fit: cover;
+            margin-bottom: 0;
+        }
+        .memory-modal#kfc-date { max-width: 760px; }
+        .memory-modal#kfc-date .memory-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        /* Perbesar khusus modal final */
+        .memory-modal#final {
+            width: min(92vw, 720px);
+            max-width: 720px;
+            padding: 48px;
+        }
+        .memory-modal#final img {
+            width: 260px;
+            height: 260px;
+            border-radius: 20px;
+            margin-bottom: 24px;
+        }
+        .memory-modal#final h3 { font-size: 2rem; }
+        .memory-modal#final p { font-size: 1.1rem; }
+        .close-btn {
+            position: absolute; top: 20px; right: 25px; background: none;
+            border: none; font-size: 24px; color: #ff6b9d; cursor: pointer;
+        }
+        
+        /* Timeline */
+        .timeline {
+            position: fixed; bottom: 30px; left: 30px; right: 30px;
+            height: 4px; background: rgba(255,255,255,0.1);
+            border-radius: 2px; z-index: 50;
+        }
+        .progress { 
+            height: 100%; background: linear-gradient(90deg, #ff6b9d, #c44569);
+            width: 0%; border-radius: 2px; transition: width 0.5s ease;
+        }
+        
+        /* Final Surprise */
+        .surprise {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle, #ff6b9d, #c44569); 
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; z-index: 2000;
+            flex-direction: column; text-align: center; padding: 40px;
+        }
+        .surprise.active { opacity: 1; visibility: visible; }
+        .surprise h2 { font-size: clamp(2rem, 8vw, 4rem); margin-bottom: 20px; }
+        .surprise p { font-size: 1.3rem; max-width: 600px; line-height: 1.6; }
+        .surprise-question { margin-bottom: 50px; }
+
+        /* Choice Buttons */
+        .choice-btn {
+            position: relative; padding: 18px 45px; font-size: 1.3rem;
+            border: none; border-radius: 50px; font-weight: 700; cursor: pointer;
+            margin: 15px; transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3); z-index: 10;
+            -webkit-user-select: none; user-select: none;
+        }
+
+        /* Tombol YA - Cantik & Responsive */
+        .yes-btn {
+            background: linear-gradient(135deg, #ff6b9d, #c44569);
+            color: white; min-width: 220px; transform: scale(1);
+        }
+
+        .yes-btn:hover {
+            transform: scale(1.05) translateY(-3px);
+            box-shadow: 0 20px 45px rgba(255,107,157,0.4);
+        }
+
+        /* Tombol TIDAK MAU - Bergerak & Unclickable */
+        .no-btn {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            color: white; min-width: 220px; pointer-events: auto;
+            opacity: 0.7;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header { top: 20px; padding: 12px 20px; }
+            .header h1 { font-size: 1.3rem; }
+            .memory-modal { padding: 30px 20px; }
+            .memory-modal img { width: 150px; height: 150px; }
+            .memory-modal#final {
+                width: 92vw;
+                padding: 32px 20px;
+            }
+            .memory-modal#final img {
+                width: 200px;
+                height: 200px;
+            }
+            .memory-modal#final h3 { font-size: 1.6rem; }
+            .choice-btn {
+                padding: 16px 35px; font-size: 1.1rem; min-width: 180px;
+                margin: 10px 0;
+            }
+            .memory-modal#kfc-date .memory-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Custom Cursor -->
+    <div class="cursor"></div>
+    <div class="cursor-follower"></div>
+    
+    <!-- Header -->
+    <div class="header">
+        <h1>Peta cinta cintaan</h1>
+        <p>Klik titik-titik memori untuk melihat cerita uhuyyy✨</p>
+    </div>
+    
+    <!-- Interactive World Map -->
+    <div class="world-map">
+        <!-- MEMORY PINS - TAMBAHKAN SESUAI KENANGAN KALIAN -->
+        <!-- Format: top: X%; left: Y%; data-memory="id" -->
+        <div class="memory-pin pin-1" data-memory="photobox-pertama"></div>
+        <div class="memory-pin pin-2" data-memory="photobox-kedua"></div>
+        <div class="memory-pin pin-3" data-memory="kfc-date"></div>
+        <div class="memory-pin pin-4" data-memory="final"></div>
+    </div>
+    
+    <!-- Timeline Progress -->
+    <div class="timeline">
+        <div class="progress" id="progress"></div>
+    </div>
+    
+    <!-- Memory Modals -->
+    <div class="memory-modal" id="photobox-pertama">
+        <button class="close-btn">×</button>
+        <img src="Foto/gambar 2.jpeg" alt="Pertemuan">
+        <h3>Photobox Pertama</h3>
+        <p>"Hari itu aku tahu, kamu adalah orang yang kutunggu seumur hidup."</p>
+        <!-- Tambah audio: <audio src="audio.mp3" autoplay></audio> -->
+    </div>
+    
+    <div class="memory-modal" id="photobox-kedua">
+        <button class="close-btn">×</button>
+        <img src="Foto/gambar 1.jpeg" alt="Pertemuan">
+        <h3>Photobox Kedua</h3>
+        <p>"Hari itu aku tahu, kamu adalah orang yang kutunggu seumur hidup. btw ini paling keren"</p>
+        <!-- Tambah audio: <audio src="audio.mp3" autoplay></audio> -->
+    </div>
+
+    <div class="memory-modal" id="kfc-date">
+        <button class="close-btn">×</button>
+        <div class="memory-gallery">
+            <img src="Foto/kfc 1.jpeg" alt="KFC Date 1">
+            <img src="Foto/kfc 2.jpeg" alt="KFC Date 2">
+            <img src="Foto/kfc 3.jpeg" alt="KFC Date 3">
+        </div>
+        <h3>KFC Date</h3>
+        <p>"Pertama kali kita makan bareng dan nemenin makan sambil kuliah daring euy"</p>
+        <!-- Tambah audio: <audio src="audio.mp3" autoplay></audio> -->
+    </div>
+
+    <div class="memory-modal" id="final">
+        <button class="close-btn">×</button>
+        <img src="gambar 1.jpeg" alt="Foto">
+        <h3>Photoboth Terbaik </h3>
+        <p>"Dimana Kita Have Fun Bersama."</p>
+    </div>
+    
+    <!-- FINAL SURPRISE - VERSI INTERAKTIF -->
+    <div class="surprise" id="surprise">
+        <h2>💍 Aku ingin menghabiskan sisa hidup bersamamu 💍</h2>
+        <p class="surprise-question">Kamu mau jadi istriku?</p>
+
+        <!-- Tombol YA - Langsung Clickable -->
+        <button id="yesBtn" class="choice-btn yes-btn">
+            Ya, aku mau! 💕
+        </button>
+
+        <!-- Tombol TIDAK MAU - Bergerak & Unclickable -->
+        <button id="noBtn" class="choice-btn no-btn">
+            Aku tidak mau 😅
+        </button>
+    </div>
+
+    <script>
+        // Custom Cursor
+        const cursor = document.querySelector('.cursor');
+        const follower = document.querySelector('.cursor-follower');
+        document.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.1 });
+            gsap.to(follower, { x: e.clientX, y: e.clientY, duration: 0.3 });
+        });
+
+        // Memory Pins Interactive
+        const pins = document.querySelectorAll('.memory-pin');
+        const modals = document.querySelectorAll('.memory-modal');
+        const progress = document.getElementById('progress');
+        
+        const visitedMemories = new Set();
+        pins.forEach((pin, index) => {
+            pin.addEventListener('click', () => {
+                const memoryId = pin.dataset.memory;
+                const modal = document.getElementById(memoryId);
+
+                if (!modal) {
+                    return;
+                }
+                
+                // Animate modal
+                gsap.to(modal, { scale: 1, duration: 0.4, ease: "back.out(1.7)" });
+                
+                // Update progress berdasarkan memori unik
+                if (!visitedMemories.has(memoryId)) {
+                    visitedMemories.add(memoryId);
+                    const progressPercent = (visitedMemories.size / pins.length) * 100;
+                    gsap.to(progress, { width: progressPercent + '%', duration: 0.8 });
+                }
+                
+                // FINAL SURPRISE
+                if (memoryId === 'final') {
+                    setTimeout(() => {
+                        document.getElementById('surprise').classList.add('active');
+                        gsap.to('.world-map', { opacity: 0, duration: 1 });
+                    }, 2000);
+                }
+            });
+        });
+        
+        // Close modals
+        modals.forEach(modal => {
+            const closeBtn = modal.querySelector('.close-btn');
+            closeBtn.addEventListener('click', () => {
+                gsap.to(modal, { scale: 0, duration: 0.3 });
+            });
+        });
+
+        // FINAL SURPRISE INTERACTIVE
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        let noBtnMoveCount = 0;
+
+        // Tombol YA - Langsung Sukses!
+        yesBtn.addEventListener('click', () => {
+            gsap.to('.surprise', {
+                scale: 0.9, duration: 0.3, yoyo: true, repeat: 1
+            });
+
+            // Animasi confetti + sukses
+            setTimeout(() => {
+                yesBtn.innerHTML = '😍 YESS!! 😍';
+                yesBtn.style.background = 'linear-gradient(135deg, #00b894, #00cec9)';
+                gsap.to(yesBtn, {
+                    scale: 1.2, rotation: 360, duration: 0.6, yoyo: true, repeat: 1
+                });
+
+                // Pesan akhir
+                setTimeout(() => {
+                    alert('🎉 TERIMA KASIH SAYANG! Aku cinta kamu selamanya! 💖\n\n(Mau restart? Refresh halaman)');
+                }, 800);
+            }, 300);
+        });
+
+        // Tombol TIDAK MAU - Kabur ke posisi acak
+        const runAwayNoBtn = () => {
+            const maxX = Math.max(120, window.innerWidth * 0.35);
+            const maxY = Math.max(80, window.innerHeight * 0.2);
+            const randomX = gsap.utils.random(-maxX, maxX);
+            const randomY = gsap.utils.random(-maxY, maxY);
+
+            gsap.to(noBtn, {
+                x: randomX,
+                y: randomY,
+                rotation: gsap.utils.random(-25, 25),
+                scale: gsap.utils.random(0.9, 1.05),
+                duration: 0.35,
+                ease: 'power2.out'
+            });
+
+            noBtnMoveCount += 1;
+            if (noBtnMoveCount >= 4) {
+                noBtn.style.opacity = '0';
+                noBtn.style.pointerEvents = 'none';
+                setTimeout(() => {
+                    noBtn.style.display = 'none';
+                }, 250);
+            }
+
+            // Efek lucu di tombol YA
+            gsap.to(yesBtn, {
+                scale: 1.1, duration: 0.3, yoyo: true, repeat: 1
+            });
+        };
+
+        noBtn.addEventListener('mouseenter', runAwayNoBtn);
+        noBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            runAwayNoBtn();
+        }, { passive: false });
+
+        // Tetap tidak punya aksi saat dicoba klik
+        noBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+        });
+
+        // Auto-hide noBtn setelah 5 detik (force pilih YA)
+        setTimeout(() => {
+            if (noBtn.style.display !== 'none') {
+                noBtn.style.opacity = '0.3';
+                noBtn.innerHTML = 'Jangan bohong... 😏';
+            }
+        }, 5000);
+        
+        // Close on outside click
+        window.addEventListener('click', (e) => {
+            if (e.target.classList.contains('memory-modal')) {
+                gsap.to(e.target, { scale: 0, duration: 0.3 });
+            }
+        });
+    </script>
+</body>
+</html>
